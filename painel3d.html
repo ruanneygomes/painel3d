@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel 3D — Gestão de Impressão</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+--bg:#0a0a0f;--bg2:#111118;--bg3:#1a1a24;--bg4:#22222f;
+--border:#2a2a3a;--border2:#3a3a4f;
+--text:#f0f0ff;--text2:#9090b0;--text3:#5a5a7a;
+--accent:#6c63ff;--accent2:#4ade80;--accent3:#f59e0b;--accent4:#f43f5e;
+--radius:12px;--radius-sm:8px;
+}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;line-height:1.5;min-height:100vh;padding:1.5rem}
+
+#login{min-height:90vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1.5rem}
+.login-icon{width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,var(--accent),#a78bfa);display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff}
+.login-title{font-size:22px;font-weight:500;text-align:center}
+.login-sub{font-size:13px;color:var(--text2);text-align:center}
+.login-box{background:var(--bg3);border:0.5px solid var(--border);border-radius:var(--radius);padding:1.75rem;width:300px;display:flex;flex-direction:column;gap:1rem}
+.login-box label{font-size:12px;color:var(--text2);display:block;margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em}
+.login-box input{width:100%;background:var(--bg4);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;color:var(--text);font-size:14px;outline:none}
+.login-box input:focus{border-color:var(--accent)}
+.login-hint{font-size:11px;color:var(--text3);text-align:center}
+.login-error{font-size:12px;color:var(--accent4);display:none;text-align:center}
+
+#app{display:none}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:1rem 0 1.25rem;border-bottom:0.5px solid var(--border);margin-bottom:1.5rem}
+.topbar-brand{display:flex;align-items:center;gap:10px}
+.brand-icon{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#a78bfa);display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff}
+.brand-name{font-size:15px;font-weight:500}
+.topbar-right{display:flex;align-items:center;gap:8px}
+.chip{background:var(--bg3);border:0.5px solid var(--border);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--text2)}
+
+.nav{display:flex;gap:2px;margin-bottom:1.5rem;background:var(--bg3);border:0.5px solid var(--border);border-radius:var(--radius);padding:4px}
+.nav-btn{flex:1;padding:7px 4px;font-size:12px;color:var(--text2);background:none;border:none;border-radius:var(--radius-sm);cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+.nav-btn.active{background:var(--bg4);color:var(--text);border:0.5px solid var(--border2)}
+.nav-btn:hover:not(.active){color:var(--text)}
+
+.tab{display:none}.tab.active{display:block}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem}
+
+.card{background:var(--bg3);border:0.5px solid var(--border);border-radius:var(--radius);padding:1.25rem;margin-bottom:1rem}
+.card:last-child{margin-bottom:0}
+.card-title{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:1rem;font-weight:500}
+
+.field{margin-bottom:.75rem}
+.field label{font-size:12px;color:var(--text2);display:block;margin-bottom:4px}
+.field input,.field select{width:100%;background:var(--bg4);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;color:var(--text);font-size:13px;outline:none;transition:border .15s}
+.field input:focus,.field select:focus{border-color:var(--accent)}
+.field select option{background:var(--bg3)}
+.field .hint{font-size:11px;color:var(--text3);margin-top:3px}
+
+.btn-primary{width:100%;padding:10px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius-sm);font-size:14px;font-weight:500;cursor:pointer;transition:opacity .15s;margin-top:.5rem}
+.btn-primary:hover{opacity:.85}
+.btn-sm{padding:6px 14px;background:var(--bg4);color:var(--text2);border:0.5px solid var(--border);border-radius:var(--radius-sm);font-size:12px;cursor:pointer}
+.btn-sm:hover{color:var(--text);border-color:var(--border2)}
+.btn-danger{padding:5px 10px;background:rgba(244,63,94,.1);color:var(--accent4);border:0.5px solid rgba(244,63,94,.2);border-radius:var(--radius-sm);font-size:12px;cursor:pointer}
+.btn-confirm{width:100%;padding:10px;background:rgba(74,222,128,.1);color:var(--accent2);border:0.5px solid rgba(74,222,128,.2);border-radius:var(--radius-sm);font-size:13px;font-weight:500;cursor:pointer;margin-top:.5rem}
+.btn-confirm:hover{background:rgba(74,222,128,.18)}
+
+.result-panel{background:var(--bg4);border-radius:var(--radius);padding:1rem;margin-top:.5rem}
+.result-row{display:flex;justify-content:space-between;padding:5px 0;font-size:13px;border-bottom:0.5px solid var(--border)}
+.result-row:last-child{border:none}
+.result-row .lbl{color:var(--text2)}
+.result-row .val{font-weight:500}
+.result-row.total-row{font-size:15px;margin-top:4px;padding-top:8px}
+.result-row.total-row .val{color:var(--accent)}
+
+.metric{background:var(--bg3);border:0.5px solid var(--border);border-radius:var(--radius);padding:1rem}
+.metric-lbl{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.metric-val{font-size:20px;font-weight:500}
+.metric-val.green{color:var(--accent2)}
+.metric-val.purple{color:var(--accent)}
+.metric-val.amber{color:var(--accent3)}
+
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500}
+.badge-green{background:rgba(74,222,128,.12);color:var(--accent2)}
+.badge-amber{background:rgba(245,158,11,.12);color:var(--accent3)}
+.badge-red{background:rgba(244,63,94,.12);color:var(--accent4)}
+.badge-purple{background:rgba(108,99,255,.15);color:#a78bfa}
+
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:11px;color:var(--text3);text-align:left;padding:6px 8px;border-bottom:0.5px solid var(--border);text-transform:uppercase;letter-spacing:.04em;font-weight:500}
+td{padding:9px 8px;border-bottom:0.5px solid var(--border);color:var(--text);vertical-align:middle}
+tr:last-child td{border:none}
+tr:hover td{background:rgba(255,255,255,.02)}
+
+.progress{height:5px;background:var(--bg4);border-radius:3px;overflow:hidden;margin-top:4px}
+.progress-fill{height:100%;border-radius:3px;transition:width .3s}
+
+.period-btns{display:flex;gap:4px;margin-bottom:1rem;flex-wrap:wrap}
+.period-btn{padding:5px 14px;background:var(--bg4);color:var(--text2);border:0.5px solid var(--border);border-radius:20px;font-size:12px;cursor:pointer;transition:all .15s}
+.period-btn.active{background:rgba(108,99,255,.15);color:var(--accent);border-color:rgba(108,99,255,.3)}
+
+.chart-wrap{position:relative;height:220px;margin-top:1rem}
+
+.alert-box{background:rgba(244,63,94,.08);border:0.5px solid rgba(244,63,94,.2);border-radius:var(--radius-sm);padding:.75rem 1rem;font-size:13px;color:var(--accent4);margin-bottom:1rem;display:none}
+
+.job-id{font-size:11px;color:var(--text3);font-family:monospace;background:var(--bg4);padding:2px 8px;border-radius:4px}
+
+.filamento-info{background:rgba(108,99,255,.08);border:0.5px solid rgba(108,99,255,.2);border-radius:var(--radius-sm);padding:.75rem;margin-bottom:.75rem;display:none;font-size:13px}
+.filamento-info .fi-nome{font-weight:500;color:var(--accent);margin-bottom:4px}
+.filamento-info .fi-row{display:flex;justify-content:space-between;color:var(--text2);font-size:12px}
+
+@media(max-width:600px){
+  .grid2,.grid4{grid-template-columns:1fr}
+  .grid3{grid-template-columns:1fr 1fr}
+  .nav-btn span{display:none}
+}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="login-icon"><i class="ti ti-printer"></i></div>
+  <div>
+    <div class="login-title">Painel 3D</div>
+    <div class="login-sub" style="margin-top:4px">Acesso interno</div>
+  </div>
+  <div class="login-box">
+    <div>
+      <label>Senha</label>
+      <input type="password" id="inp-senha" placeholder="••••••••" />
+    </div>
+    <div class="login-error" id="login-err">Senha incorreta</div>
+    <button class="btn-primary" style="margin-top:0" onclick="doLogin()"><i class="ti ti-lock-open"></i> Entrar</button>
+  </div>
+  <div class="login-hint">Senha padrão: <strong>3dprint</strong> — altere em Configurações</div>
+</div>
+
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-icon"><i class="ti ti-printer"></i></div>
+      <div class="brand-name" id="brand-nome">Painel 3D</div>
+    </div>
+    <div class="topbar-right">
+      <span class="chip" id="top-jobid"></span>
+      <button class="btn-sm" onclick="doLogout()"><i class="ti ti-logout"></i> Sair</button>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn active" onclick="goTab('calc',this)"><i class="ti ti-calculator"></i> <span>Calculadora</span></button>
+    <button class="nav-btn" onclick="goTab('orc',this)"><i class="ti ti-file-text"></i> <span>Orçamento</span></button>
+    <button class="nav-btn" onclick="goTab('fin',this)"><i class="ti ti-chart-line"></i> <span>Financeiro</span></button>
+    <button class="nav-btn" onclick="goTab('est',this)"><i class="ti ti-package"></i> <span>Estoque</span></button>
+    <button class="nav-btn" onclick="goTab('cfg',this)"><i class="ti ti-settings"></i> <span>Config</span></button>
+  </div>
+
+  <!-- CALCULADORA -->
+  <div id="tab-calc" class="tab active">
+    <div class="grid2">
+      <div>
+        <div class="card">
+          <div class="card-title"><i class="ti ti-tag"></i> Identificação do job</div>
+          <div class="field">
+            <label>Nome do job (interno)</label>
+            <input type="text" id="c-job" placeholder="Ex: Suporte parede — cliente João" />
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:12px;color:var(--text3)">ID interno:</span>
+            <span class="job-id" id="job-id-display">—</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i class="ti ti-box"></i> Material</div>
+          <div class="field">
+            <label>Selecionar do estoque</label>
+            <select id="c-fil-sel" onchange="selecionarFilamento()">
+              <option value="">— escolher filamento —</option>
+            </select>
+          </div>
+          <div class="filamento-info" id="fil-info">
+            <div class="fi-nome" id="fil-info-nome"></div>
+            <div class="fi-row"><span>Peso restante</span><span id="fil-info-peso"></span></div>
+            <div class="fi-row"><span>Preço/kg</span><span id="fil-info-preco"></span></div>
+            <div class="progress" style="margin-top:8px"><div class="progress-fill" id="fil-info-bar"></div></div>
+          </div>
+          <div class="field">
+            <label>Peso utilizado na impressão (g)</label>
+            <input type="number" id="c-peso" value="50" min="0" step="1" oninput="calcular()" />
+            <div class="hint">Consulte seu fatiador (Bambu Studio, Cura...)</div>
+          </div>
+          <div class="field">
+            <label>Taxa de falha / desperdício (%)</label>
+            <input type="number" id="c-falha" value="5" min="0" max="50" step="1" oninput="calcular()" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i class="ti ti-bolt"></i> Energia</div>
+          <div class="field">
+            <label>Consumo da impressora (W)</label>
+            <input type="number" id="c-watts" value="200" min="0" step="10" oninput="calcular()" />
+            <div class="hint">Bambu A1 ~200W · X1C ~350W · Ender 3 ~120W</div>
+          </div>
+          <div class="field">
+            <label>Tempo de impressão (horas)</label>
+            <input type="number" id="c-horas" value="3" min="0" step="0.25" oninput="calcular()" />
+          </div>
+          <div class="field">
+            <label>Valor do kWh (R$)</label>
+            <input type="number" id="c-kwh" value="0.75" min="0" step="0.01" oninput="calcular()" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i class="ti ti-tool"></i> Operacional</div>
+          <div class="grid2" style="gap:8px">
+            <div class="field" style="margin:0">
+              <label>Mão de obra (R$/h)</label>
+              <input type="number" id="c-mdo-r" value="30" min="0" step="1" oninput="calcular()" />
+            </div>
+            <div class="field" style="margin:0">
+              <label>Horas trabalhadas</label>
+              <input type="number" id="c-mdo-h" value="0.5" min="0" step="0.25" oninput="calcular()" />
+            </div>
+          </div>
+          <div class="grid2" style="gap:8px;margin-top:.75rem">
+            <div class="field" style="margin:0">
+              <label>Valor impressora (R$)</label>
+              <input type="number" id="c-imp-val" value="3000" min="0" step="100" oninput="calcular()" />
+            </div>
+            <div class="field" style="margin:0">
+              <label>Vida útil (horas)</label>
+              <input type="number" id="c-imp-vida" value="5000" min="100" step="100" oninput="calcular()" />
+            </div>
+          </div>
+          <div class="field" style="margin-top:.75rem">
+            <label>Custos fixos adicionais (R$)</label>
+            <input type="number" id="c-fixos" value="0" min="0" step="1" oninput="calcular()" />
+            <div class="hint">Lubrificação, nozzle, pós-acabamento...</div>
+          </div>
+          <div class="field">
+            <label>Margem de lucro (%)</label>
+            <input type="number" id="c-margem" value="40" min="0" max="500" step="5" oninput="calcular()" />
+          </div>
+          <div class="field">
+            <label>Quantidade de peças</label>
+            <input type="number" id="c-qtd" value="1" min="1" step="1" oninput="calcular()" />
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title"><i class="ti ti-chart-pie"></i> Resultado em tempo real</div>
+          <div class="result-panel">
+            <div class="result-row"><span class="lbl">Filamento</span><span class="val" id="r-fil">R$ 0,00</span></div>
+            <div class="result-row"><span class="lbl">Energia</span><span class="val" id="r-ener">R$ 0,00</span></div>
+            <div class="result-row"><span class="lbl">Depreciação</span><span class="val" id="r-dep">R$ 0,00</span></div>
+            <div class="result-row"><span class="lbl">Mão de obra</span><span class="val" id="r-mdo">R$ 0,00</span></div>
+            <div class="result-row"><span class="lbl">Custos fixos</span><span class="val" id="r-fix">R$ 0,00</span></div>
+            <div class="result-row"><span class="lbl">Desperdício</span><span class="val" id="r-desp">R$ 0,00</span></div>
+            <div class="result-row" style="border-top:0.5px solid var(--border2);margin-top:4px"><span class="lbl">Custo total</span><span class="val" id="r-ct">R$ 0,00</span></div>
+            <div class="result-row"><span class="lbl">Lucro estimado</span><span class="val" style="color:var(--accent2)" id="r-luc">R$ 0,00</span></div>
+            <div class="result-row total-row"><span class="lbl">Preço de venda</span><span class="val" id="r-venda">R$ 0,00</span></div>
+          </div>
+          <div style="margin-top:1rem">
+            <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Por peça</div>
+            <div class="result-panel" style="padding:.75rem">
+              <div class="result-row total-row" style="font-size:14px"><span class="lbl">Custo/peça</span><span class="val" id="r-cpp">R$ 0,00</span></div>
+              <div class="result-row"><span class="lbl">Venda/peça</span><span class="val" id="r-vpp">R$ 0,00</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i class="ti ti-check"></i> Confirmar impressão</div>
+          <p style="font-size:12px;color:var(--text2);margin-bottom:.5rem">Confirma que a impressão foi realizada. Desconta o filamento do estoque automaticamente e registra no financeiro.</p>
+          <button class="btn-confirm" onclick="confirmarImpressao()"><i class="ti ti-player-play"></i> Confirmar impressão realizada</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i class="ti ti-send"></i> Adicionar ao orçamento</div>
+          <p style="font-size:12px;color:var(--text2);margin-bottom:.5rem">Adiciona esta peça ao orçamento formal para o cliente.</p>
+          <button class="btn-primary" onclick="addOrcamento()"><i class="ti ti-file-plus"></i> Adicionar ao orçamento</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ORÇAMENTO -->
+  <div id="tab-orc" class="tab">
+    <div class="grid2">
+      <div>
+        <div class="card">
+          <div class="card-title"><i class="ti ti-user"></i> Dados do cliente</div>
+          <div class="field"><label>Nome do cliente</label><input type="text" id="o-cliente" placeholder="Nome ou empresa" /></div>
+          <div class="field"><label>Descrição do serviço</label><input type="text" id="o-servico" placeholder="Ex: Peças para maquete arquitetônica" /></div>
+          <div class="grid2" style="gap:8px">
+            <div class="field" style="margin:0"><label>Prazo de entrega</label><input type="text" id="o-prazo" placeholder="Ex: 3 dias úteis" /></div>
+            <div class="field" style="margin:0"><label>Validade</label><input type="text" id="o-validade" placeholder="Ex: 7 dias" /></div>
+          </div>
+          <div class="field" style="margin-top:.75rem"><label>Forma de pagamento</label><input type="text" id="o-pag" placeholder="Pix, cartão, transferência..." /></div>
+          <div class="field"><label>Desconto (%)</label><input type="number" id="o-desc" value="0" min="0" max="100" oninput="renderItens()" /></div>
+          <div class="field"><label>Observações</label><input type="text" id="o-obs" placeholder="Informações adicionais" /></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i class="ti ti-photo"></i> Identidade visual</div>
+          <div style="display:flex;align-items:center;gap:1rem">
+            <div id="logo-ph" style="width:72px;height:72px;border:0.5px dashed var(--border2);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:11px;cursor:pointer;flex-direction:column;gap:4px" onclick="document.getElementById('logo-inp').click()">
+              <i class="ti ti-upload" style="font-size:18px"></i>Logo
+            </div>
+            <img id="logo-img" style="width:72px;height:72px;object-fit:contain;border-radius:var(--radius-sm);display:none" alt="Logo da empresa" />
+            <div>
+              <input type="file" id="logo-inp" accept="image/*" style="display:none" onchange="loadLogo(this)" />
+              <button class="btn-sm" onclick="document.getElementById('logo-inp').click()"><i class="ti ti-upload"></i> Enviar logo</button>
+              <p style="font-size:11px;color:var(--text3);margin-top:4px">PNG ou JPG transparente</p>
+            </div>
+          </div>
+          <div class="field" style="margin-top:1rem"><label>Nome da empresa</label><input type="text" id="o-empresa" placeholder="Sua marca" /></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title"><i class="ti ti-list"></i> Itens do orçamento</div>
+          <div id="orc-itens-list">
+            <div style="text-align:center;padding:2rem;color:var(--text3);font-size:13px">
+              <i class="ti ti-box" style="font-size:28px;display:block;margin-bottom:.5rem;opacity:.4"></i>
+              Nenhuma peça adicionada.<br>Use a calculadora para adicionar.
+            </div>
+          </div>
+          <div id="orc-totais" style="display:none;margin-top:.75rem">
+            <div class="result-panel">
+              <div class="result-row"><span class="lbl">Subtotal</span><span class="val" id="ot-sub">R$ 0,00</span></div>
+              <div class="result-row"><span class="lbl">Desconto</span><span class="val" id="ot-desc">R$ 0,00</span></div>
+              <div class="result-row total-row"><span class="lbl">Total</span><span class="val" id="ot-tot">R$ 0,00</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i class="ti ti-download"></i> Exportar orçamento</div>
+          <button class="btn-primary" onclick="gerarPNG()"><i class="ti ti-photo-down"></i> Exportar PNG (WhatsApp)</button>
+          <button class="btn-sm" style="width:100%;margin-top:8px" onclick="salvarOrc()"><i class="ti ti-device-floppy"></i> Salvar no financeiro</button>
+          <canvas id="cvs" style="display:none"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FINANCEIRO -->
+  <div id="tab-fin" class="tab">
+    <div class="period-btns">
+      <button class="period-btn active" onclick="setPeriod('dia',this)">Hoje</button>
+      <button class="period-btn" onclick="setPeriod('semana',this)">7 dias</button>
+      <button class="period-btn" onclick="setPeriod('mes',this)">Este mês</button>
+      <button class="period-btn" onclick="setPeriod('semestre',this)">6 meses</button>
+      <button class="period-btn" onclick="setPeriod('ano',this)">Este ano</button>
+    </div>
+
+    <div class="grid4" style="margin-bottom:1rem">
+      <div class="metric"><div class="metric-lbl">Pedidos</div><div class="metric-val purple" id="fm-ped">0</div></div>
+      <div class="metric"><div class="metric-lbl">Receita</div><div class="metric-val green" id="fm-rec">R$ 0</div></div>
+      <div class="metric"><div class="metric-lbl">Lucro</div><div class="metric-val amber" id="fm-luc">R$ 0</div></div>
+      <div class="metric"><div class="metric-lbl">Ticket médio</div><div class="metric-val" id="fm-tick">R$ 0</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><i class="ti ti-chart-line"></i> Evolução — Receita vs Lucro</div>
+      <div class="chart-wrap"><canvas id="chart-fin"></canvas></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title"><i class="ti ti-calendar"></i> Fechamento mensal</div>
+        <div id="fechamento-mensal"><div style="text-align:center;padding:1.5rem;color:var(--text3);font-size:13px">Sem dados ainda</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-history"></i> Últimos jobs</div>
+        <div id="ultimos-pedidos"><div style="text-align:center;padding:1.5rem;color:var(--text3);font-size:13px">Sem jobs registrados</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ESTOQUE -->
+  <div id="tab-est" class="tab">
+    <div id="alerta-estoque" class="alert-box"><i class="ti ti-alert-triangle"></i> <span id="alerta-texto"></span></div>
+
+    <div class="card">
+      <div class="card-title"><i class="ti ti-plus"></i> Cadastrar filamento</div>
+      <div class="grid2">
+        <div>
+          <div class="field"><label>Nome / Material</label><input type="text" id="e-nome" placeholder="Ex: PLA Preto Bambu" /></div>
+          <div class="field"><label>Marca</label><input type="text" id="e-marca" placeholder="Ex: Bambu Lab" /></div>
+          <div class="field"><label>Cor</label><input type="text" id="e-cor" placeholder="Ex: Preto" /></div>
+        </div>
+        <div>
+          <div class="field"><label>Peso total da bobina (g)</label><input type="number" id="e-ptot" value="1000" min="100" step="100" /></div>
+          <div class="field"><label>Peso atual restante (g)</label><input type="number" id="e-patu" value="1000" min="0" step="10" /></div>
+          <div class="field"><label>Preço pago pela bobina (R$)</label><input type="number" id="e-preco" value="80" min="0" step="1" /></div>
+        </div>
+      </div>
+      <button class="btn-primary" style="max-width:220px" onclick="addFilamento()"><i class="ti ti-plus"></i> Cadastrar filamento</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><i class="ti ti-package"></i> Bobinas em estoque</div>
+      <div id="est-lista">
+        <div style="text-align:center;padding:2rem;color:var(--text3);font-size:13px">
+          <i class="ti ti-package" style="font-size:28px;display:block;margin-bottom:.5rem;opacity:.4"></i>
+          Nenhum filamento cadastrado ainda
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIG -->
+  <div id="tab-cfg" class="tab">
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title"><i class="ti ti-building"></i> Dados da empresa</div>
+        <div class="field"><label>Nome da empresa</label><input type="text" id="cfg-emp" placeholder="Sua marca" oninput="salvarCfg()" /></div>
+        <div class="field"><label>Telefone / WhatsApp</label><input type="text" id="cfg-tel" placeholder="(67) 9 9999-9999" oninput="salvarCfg()" /></div>
+        <div class="field"><label>Cidade / UF</label><input type="text" id="cfg-cid" placeholder="Campo Grande, MS" oninput="salvarCfg()" /></div>
+        <div class="field"><label>Instagram</label><input type="text" id="cfg-ig" placeholder="@seuinstagram" oninput="salvarCfg()" /></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-lock"></i> Segurança</div>
+        <div class="field"><label>Senha atual</label><input type="password" id="cfg-sa" placeholder="Senha atual" /></div>
+        <div class="field"><label>Nova senha</label><input type="password" id="cfg-sn" placeholder="Nova senha" /></div>
+        <div class="field"><label>Confirmar nova senha</label><input type="password" id="cfg-sc" placeholder="Repetir nova senha" /></div>
+        <button class="btn-primary" onclick="trocarSenha()"><i class="ti ti-lock"></i> Alterar senha</button>
+        <p id="cfg-smsg" style="font-size:12px;margin-top:8px;display:none"></p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-trash"></i> Dados</div>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:1rem">Apagar todos os dados salvos neste dispositivo (histórico, estoque, configurações).</p>
+      <button onclick="limparTudo()" style="padding:8px 16px;background:rgba(244,63,94,.1);color:var(--accent4);border:0.5px solid rgba(244,63,94,.2);border-radius:var(--radius-sm);cursor:pointer;font-size:13px"><i class="ti ti-trash"></i> Apagar todos os dados</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SK='p3d_v2';
+function gd(){try{return JSON.parse(localStorage.getItem(SK))||{};}catch{return {};}}
+function sd(d){try{localStorage.setItem(SK,JSON.stringify(d));}catch{}}
+function get(k,def){const d=gd();return d[k]!==undefined?d[k]:def;}
+function set(k,v){const d=gd();d[k]=v;sd(d);}
+
+let logoData=null;
+let itensOrc=[];
+let currentPeriod='dia';
+let finChart=null;
+
+function doLogin(){
+  const s=document.getElementById('inp-senha').value;
+  if(s===get('senha','3dprint')){
+    document.getElementById('login').style.display='none';
+    document.getElementById('app').style.display='block';
+    document.getElementById('login-err').style.display='none';
+    iniciarApp();
+  }else{
+    document.getElementById('login-err').style.display='block';
+  }
+}
+document.getElementById('inp-senha').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+
+function doLogout(){
+  document.getElementById('app').style.display='none';
+  document.getElementById('login').style.display='flex';
+}
+
+function iniciarApp(){
+  gerarJobId();
+  carregarCfg();
+  renderEstoque();
+  atualizarSelectFil();
+  renderFinanceiro();
+  calcular();
+  verificarAlertas();
+}
+
+function goTab(id,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='fin')renderFinanceiro();
+  if(id==='est'){renderEstoque();verificarAlertas();}
+}
+function goTabById(id){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  const idx={calc:0,orc:1,fin:2,est:3,cfg:4}[id];
+  document.querySelectorAll('.nav-btn')[idx].classList.add('active');
+}
+
+let currentJobId='';
+function gerarJobId(){
+  const jobs=get('jobs',[]);
+  const num=String(jobs.length+1).padStart(4,'0');
+  currentJobId='JOB-'+num;
+  document.getElementById('job-id-display').textContent=currentJobId;
+  document.getElementById('top-jobid').textContent=currentJobId;
+}
+
+function selecionarFilamento(){
+  const id=+document.getElementById('c-fil-sel').value;
+  const info=document.getElementById('fil-info');
+  if(!id){info.style.display='none';calcular();return;}
+  const est=get('estoque',[]);
+  const f=est.find(x=>x.id===id);
+  if(!f){info.style.display='none';return;}
+  const pct=Math.round((f.pesoAtual/f.pesoTotal)*100);
+  const pKg=((f.preco/f.pesoTotal)*1000).toFixed(2).replace('.',',');
+  info.style.display='block';
+  document.getElementById('fil-info-nome').textContent=f.nome+(f.cor?' ('+f.cor+')':'');
+  document.getElementById('fil-info-peso').textContent=f.pesoAtual+'g restante';
+  document.getElementById('fil-info-preco').textContent='R$ '+pKg+'/kg';
+  const bar=document.getElementById('fil-info-bar');
+  bar.style.width=pct+'%';
+  bar.style.background=pct>50?'var(--accent2)':pct>20?'var(--accent3)':'var(--accent4)';
+  calcular();
+}
+
+function getPrecoKg(){
+  const id=+document.getElementById('c-fil-sel').value;
+  if(!id)return 80;
+  const est=get('estoque',[]);
+  const f=est.find(x=>x.id===id);
+  if(!f)return 80;
+  return(f.preco/f.pesoTotal)*1000;
+}
+
+function calcObj(){
+  const pKg=getPrecoKg();
+  const peso=+document.getElementById('c-peso').value||0;
+  const falha=+document.getElementById('c-falha').value||0;
+  const watts=+document.getElementById('c-watts').value||0;
+  const horas=+document.getElementById('c-horas').value||0;
+  const kwh=+document.getElementById('c-kwh').value||0;
+  const mdoR=+document.getElementById('c-mdo-r').value||0;
+  const mdoH=+document.getElementById('c-mdo-h').value||0;
+  const impV=+document.getElementById('c-imp-val').value||0;
+  const impVida=+document.getElementById('c-imp-vida').value||1;
+  const fixos=+document.getElementById('c-fixos').value||0;
+  const margem=+document.getElementById('c-margem').value||0;
+  const qtd=+document.getElementById('c-qtd').value||1;
+  const cFil=(pKg/1000)*peso;
+  const cEner=(watts/1000)*horas*kwh;
+  const cDep=(impV/impVida)*horas;
+  const cMdo=mdoR*mdoH;
+  const sub=cFil+cEner+cDep+cMdo+fixos;
+  const cDesp=sub*(falha/100);
+  const cTotal=sub+cDesp;
+  const lucroU=cTotal*(margem/100);
+  const vendaU=cTotal+lucroU;
+  return{cFil,cEner,cDep,cMdo,fixos,cDesp,cTotal,lucroU,vendaU,qtd,peso,horas};
+}
+
+function fmt(n){return'R$ '+Number(n).toFixed(2).replace('.',',');}
+
+function calcular(){
+  const o=calcObj();
+  document.getElementById('r-fil').textContent=fmt(o.cFil);
+  document.getElementById('r-ener').textContent=fmt(o.cEner);
+  document.getElementById('r-dep').textContent=fmt(o.cDep);
+  document.getElementById('r-mdo').textContent=fmt(o.cMdo);
+  document.getElementById('r-fix').textContent=fmt(o.fixos);
+  document.getElementById('r-desp').textContent=fmt(o.cDesp);
+  document.getElementById('r-ct').textContent=fmt(o.cTotal);
+  document.getElementById('r-luc').textContent=fmt(o.lucroU);
+  document.getElementById('r-venda').textContent=fmt(o.vendaU*o.qtd);
+  document.getElementById('r-cpp').textContent=fmt(o.cTotal);
+  document.getElementById('r-vpp').textContent=fmt(o.vendaU);
+}
+
+function confirmarImpressao(){
+  const o=calcObj();
+  const job=document.getElementById('c-job').value||'Job sem nome';
+  const filId=+document.getElementById('c-fil-sel').value;
+  if(!filId){alert('Selecione um filamento do estoque antes de confirmar.');return;}
+  if(!confirm('Confirmar impressão?\n\n• Descontar '+o.peso+'g do filamento\n• Registrar R$ '+o.vendaU.toFixed(2)+' no financeiro'))return;
+  const est=get('estoque',[]);
+  const idx=est.findIndex(f=>f.id===filId);
+  if(idx>=0){est[idx].pesoAtual=Math.max(0,est[idx].pesoAtual-o.peso);set('estoque',est);}
+  const jobs=get('jobs',[]);
+  const hoje=new Date();
+  jobs.unshift({id:Date.now(),jobId:currentJobId,nome:job,data:hoje.toISOString(),dataFmt:hoje.toLocaleDateString('pt-BR'),custo:o.cTotal,receita:o.vendaU,lucro:o.lucroU,qtd:o.qtd,filId,peso:o.peso});
+  set('jobs',jobs);
+  alert('Impressão confirmada!\nFilamento descontado e receita registrada.');
+  gerarJobId();
+  renderEstoque();
+  selecionarFilamento();
+  verificarAlertas();
+}
+
+function addOrcamento(){
+  const o=calcObj();
+  const desc=document.getElementById('c-job').value||'Peça impressa';
+  itensOrc.push({desc,qtd:o.qtd,custo:o.cTotal,venda:o.vendaU});
+  renderItens();
+  goTabById('orc');
+}
+
+function renderItens(){
+  const el=document.getElementById('orc-itens-list');
+  const totEl=document.getElementById('orc-totais');
+  if(!itensOrc.length){
+    el.innerHTML='<div style="text-align:center;padding:2rem;color:var(--text3);font-size:13px"><i class="ti ti-box" style="font-size:28px;display:block;margin-bottom:.5rem;opacity:.4"></i>Nenhuma peça adicionada</div>';
+    totEl.style.display='none';return;
+  }
+  let sub=0;
+  let html='<table><thead><tr><th>Descrição</th><th>Qtd</th><th>Unit</th><th>Total</th><th></th></tr></thead><tbody>';
+  itensOrc.forEach((it,i)=>{
+    const t=it.venda*it.qtd;sub+=t;
+    html+=`<tr><td>${it.desc}</td><td>${it.qtd}</td><td>${fmt(it.venda)}</td><td>${fmt(t)}</td><td><button class="btn-danger" onclick="remItem(${i})"><i class="ti ti-x"></i></button></td></tr>`;
+  });
+  html+='</tbody></table>';
+  el.innerHTML=html;
+  totEl.style.display='block';
+  const desc=+document.getElementById('o-desc').value||0;
+  const dv=sub*(desc/100);
+  document.getElementById('ot-sub').textContent=fmt(sub);
+  document.getElementById('ot-desc').textContent='-'+fmt(dv);
+  document.getElementById('ot-tot').textContent=fmt(sub-dv);
+}
+function remItem(i){itensOrc.splice(i,1);renderItens();}
+
+function loadLogo(inp){
+  const f=inp.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=e=>{
+    logoData=e.target.result;
+    const img=document.getElementById('logo-img');
+    img.src=logoData;img.style.display='block';
+    document.getElementById('logo-ph').style.display='none';
+  };r.readAsDataURL(f);
+}
+
+function gerarPNG(){
+  const canvas=document.getElementById('cvs');
+  const W=600;
+  const empresa=document.getElementById('o-empresa').value||get('config',{}).empresa||'Impressão 3D';
+  const cliente=document.getElementById('o-cliente').value||'—';
+  const servico=document.getElementById('o-servico').value||'';
+  const prazo=document.getElementById('o-prazo').value||'';
+  const validade=document.getElementById('o-validade').value||'';
+  const pag=document.getElementById('o-pag').value||'';
+  const obs=document.getElementById('o-obs').value||'';
+  const cfg=get('config',{});
+  const tel=cfg.tel||'';
+  const ig=cfg.ig||'';
+  const desc=+document.getElementById('o-desc').value||0;
+  let sub=itensOrc.reduce((s,i)=>s+i.venda*i.qtd,0);
+  const dv=sub*(desc/100);
+  const total=sub-dv;
+  const linhas=itensOrc.length;
+  const H=340+linhas*34+(obs?50:0)+(tel||ig?38:0)+(servico?36:0)+((prazo||validade||pag)?36:0);
+  canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#0a0a0f';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#111118';ctx.fillRect(0,0,W,76);
+  const drawContent=()=>{
+    ctx.fillStyle='#f0f0ff';ctx.font='bold 18px sans-serif';
+    ctx.fillText(empresa,logoData?78:18,38);
+    ctx.fillStyle='#6c63ff';ctx.font='12px sans-serif';
+    ctx.fillText('ORÇAMENTO DE IMPRESSÃO 3D',logoData?78:18,56);
+    ctx.fillStyle='#5a5a7a';ctx.font='11px sans-serif';ctx.textAlign='right';
+    ctx.fillText(new Date().toLocaleDateString('pt-BR'),W-18,38);ctx.textAlign='left';
+    let y=90;
+    ctx.fillStyle='#2a2a3a';ctx.fillRect(16,y,W-32,.5);y+=14;
+    ctx.fillStyle='#5a5a7a';ctx.font='10px sans-serif';ctx.fillText('CLIENTE',18,y);
+    ctx.fillStyle='#f0f0ff';ctx.font='bold 14px sans-serif';ctx.fillText(cliente,18,y+16);y+=38;
+    if(servico){ctx.fillStyle='#5a5a7a';ctx.font='10px sans-serif';ctx.fillText('SERVIÇO',18,y);ctx.fillStyle='#c0c0d8';ctx.font='13px sans-serif';ctx.fillText(servico,18,y+15);y+=34;}
+    ctx.fillStyle='#2a2a3a';ctx.fillRect(16,y,W-32,.5);y+=12;
+    ctx.fillStyle='#3a3a4f';ctx.font='10px sans-serif';
+    ctx.fillText('DESCRIÇÃO',18,y);ctx.fillText('QTD',W-170,y);ctx.fillText('UNIT.',W-120,y);
+    ctx.textAlign='right';ctx.fillText('TOTAL',W-18,y);ctx.textAlign='left';y+=5;
+    ctx.fillStyle='#2a2a3a';ctx.fillRect(16,y,W-32,.5);y+=13;
+    itensOrc.forEach(it=>{
+      ctx.fillStyle='#c0c0d8';ctx.font='13px sans-serif';ctx.fillText(it.desc,18,y);
+      ctx.fillText(String(it.qtd),W-170,y);ctx.fillText(fmt(it.venda),W-120,y);
+      ctx.textAlign='right';ctx.fillStyle='#f0f0ff';ctx.fillText(fmt(it.venda*it.qtd),W-18,y);
+      ctx.textAlign='left';y+=34;
+    });
+    ctx.fillStyle='#2a2a3a';ctx.fillRect(16,y,W-32,.5);y+=13;
+    if(desc>0){
+      ctx.fillStyle='#5a5a7a';ctx.font='13px sans-serif';ctx.fillText('Subtotal',18,y);
+      ctx.textAlign='right';ctx.fillStyle='#c0c0d8';ctx.fillText(fmt(sub),W-18,y);ctx.textAlign='left';y+=24;
+      ctx.fillStyle='#5a5a7a';ctx.fillText('Desconto ('+desc+'%)',18,y);
+      ctx.textAlign='right';ctx.fillStyle='#f59e0b';ctx.fillText('-'+fmt(dv),W-18,y);ctx.textAlign='left';y+=24;
+    }
+    ctx.fillStyle='#6c63ff';ctx.fillRect(W-198,y-5,180,28);
+    ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.fillText('TOTAL',W-188,y+12);
+    ctx.textAlign='right';ctx.fillText(fmt(total),W-18,y+12);ctx.textAlign='left';y+=40;
+    if(prazo||validade||pag){
+      const inf=[];if(prazo)inf.push('Prazo: '+prazo);if(validade)inf.push('Validade: '+validade);if(pag)inf.push('Pag.: '+pag);
+      ctx.fillStyle='#5a5a7a';ctx.font='11px sans-serif';ctx.fillText(inf.join('  ·  '),18,y);y+=28;
+    }
+    if(obs){ctx.fillStyle='#5a5a7a';ctx.font='11px sans-serif';ctx.fillText('Obs: '+obs,18,y);y+=28;}
+    if(tel||ig){
+      ctx.fillStyle='#0d0d14';ctx.fillRect(0,H-34,W,34);
+      ctx.fillStyle='#3a3a4f';ctx.font='11px sans-serif';
+      ctx.fillText([tel,ig].filter(Boolean).join('  ·  '),18,H-13);
+    }
+    setTimeout(()=>{
+      const a=document.createElement('a');a.download='orcamento_3d.png';
+      a.href=canvas.toDataURL('image/png');a.click();
+    },200);
+  };
+  if(logoData){
+    const img=new Image();
+    img.onload=()=>{ctx.drawImage(img,18,14,48,48);drawContent();};
+    img.src=logoData;
+  }else{drawContent();}
+}
+
+function salvarOrc(){
+  if(!itensOrc.length){alert('Adicione itens ao orçamento.');return;}
+  const cliente=document.getElementById('o-cliente').value||'Cliente';
+  const desc=+document.getElementById('o-desc').value||0;
+  let sub=itensOrc.reduce((s,i)=>s+i.venda*i.qtd,0);
+  const total=sub*(1-desc/100);
+  const lucro=itensOrc.reduce((s,i)=>s+(i.venda-i.custo)*i.qtd,0)*(1-desc/100);
+  const jobs=get('jobs',[]);
+  const hoje=new Date();
+  jobs.unshift({id:Date.now(),jobId:currentJobId,nome:'Orçamento — '+cliente,data:hoje.toISOString(),dataFmt:hoje.toLocaleDateString('pt-BR'),custo:total-lucro,receita:total,lucro,qtd:itensOrc.reduce((s,i)=>s+i.qtd,0),filId:0,peso:0});
+  set('jobs',jobs);
+  alert('Salvo no financeiro!');
+  gerarJobId();
+  renderFinanceiro();
+}
+
+function setPeriod(p,btn){
+  currentPeriod=p;
+  document.querySelectorAll('.period-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderFinanceiro();
+}
+
+function filtrarJobs(period){
+  const jobs=get('jobs',[]);
+  const agora=new Date();
+  return jobs.filter(j=>{
+    const d=new Date(j.data);
+    if(period==='dia')return d.toDateString()===agora.toDateString();
+    if(period==='semana'){const s=new Date(agora);s.setDate(s.getDate()-7);return d>=s;}
+    if(period==='mes')return d.getMonth()===agora.getMonth()&&d.getFullYear()===agora.getFullYear();
+    if(period==='semestre'){const s=new Date(agora);s.setMonth(s.getMonth()-6);return d>=s;}
+    if(period==='ano')return d.getFullYear()===agora.getFullYear();
+    return true;
+  });
+}
+
+function renderFinanceiro(){
+  const jobs=filtrarJobs(currentPeriod);
+  const receita=jobs.reduce((s,j)=>s+j.receita,0);
+  const lucro=jobs.reduce((s,j)=>s+j.lucro,0);
+  const tick=jobs.length?receita/jobs.length:0;
+  document.getElementById('fm-ped').textContent=jobs.length;
+  document.getElementById('fm-rec').textContent=fmt(receita);
+  document.getElementById('fm-luc').textContent=fmt(lucro);
+  document.getElementById('fm-tick').textContent=fmt(tick);
+  renderGrafico();
+  renderFechamentoMensal();
+  renderUltimosPedidos(jobs);
+}
+
+function renderGrafico(){
+  const allJobs=get('jobs',[]);
+  const agora=new Date();
+  let labels=[],recData=[],lucData=[];
+  if(currentPeriod==='dia'){
+    for(let h=0;h<24;h++){
+      labels.push(h+'h');
+      const jj=allJobs.filter(j=>{const d=new Date(j.data);return d.toDateString()===agora.toDateString()&&d.getHours()===h;});
+      recData.push(jj.reduce((s,j)=>s+j.receita,0));lucData.push(jj.reduce((s,j)=>s+j.lucro,0));
+    }
+  }else if(currentPeriod==='semana'){
+    for(let i=6;i>=0;i--){
+      const d=new Date(agora);d.setDate(d.getDate()-i);
+      labels.push(d.toLocaleDateString('pt-BR',{weekday:'short'}));
+      const jj=allJobs.filter(j=>new Date(j.data).toDateString()===d.toDateString());
+      recData.push(jj.reduce((s,j)=>s+j.receita,0));lucData.push(jj.reduce((s,j)=>s+j.lucro,0));
+    }
+  }else if(currentPeriod==='mes'){
+    const dias=new Date(agora.getFullYear(),agora.getMonth()+1,0).getDate();
+    for(let d=1;d<=dias;d++){
+      labels.push(d+'');
+      const jj=allJobs.filter(j=>{const dd=new Date(j.data);return dd.getDate()===d&&dd.getMonth()===agora.getMonth()&&dd.getFullYear()===agora.getFullYear();});
+      recData.push(jj.reduce((s,j)=>s+j.receita,0));lucData.push(jj.reduce((s,j)=>s+j.lucro,0));
+    }
+  }else if(currentPeriod==='semestre'){
+    for(let i=5;i>=0;i--){
+      const d=new Date(agora);d.setMonth(d.getMonth()-i);
+      labels.push(d.toLocaleDateString('pt-BR',{month:'short'}));
+      const jj=allJobs.filter(j=>{const dd=new Date(j.data);return dd.getMonth()===d.getMonth()&&dd.getFullYear()===d.getFullYear();});
+      recData.push(jj.reduce((s,j)=>s+j.receita,0));lucData.push(jj.reduce((s,j)=>s+j.lucro,0));
+    }
+  }else{
+    for(let i=11;i>=0;i--){
+      const d=new Date(agora);d.setMonth(d.getMonth()-i);
+      labels.push(d.toLocaleDateString('pt-BR',{month:'short'}));
+      const jj=allJobs.filter(j=>{const dd=new Date(j.data);return dd.getMonth()===d.getMonth()&&dd.getFullYear()===d.getFullYear();});
+      recData.push(jj.reduce((s,j)=>s+j.receita,0));lucData.push(jj.reduce((s,j)=>s+j.lucro,0));
+    }
+  }
+  if(finChart)finChart.destroy();
+  const ctx=document.getElementById('chart-fin').getContext('2d');
+  finChart=new Chart(ctx,{
+    type:'line',
+    data:{labels,datasets:[
+      {label:'Receita',data:recData,borderColor:'#6c63ff',backgroundColor:'rgba(108,99,255,.08)',tension:.4,fill:true,pointRadius:3,pointBackgroundColor:'#6c63ff'},
+      {label:'Lucro',data:lucData,borderColor:'#4ade80',backgroundColor:'rgba(74,222,128,.06)',tension:.4,fill:true,pointRadius:3,pointBackgroundColor:'#4ade80'},
+    ]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#9090b0',font:{size:12}}},tooltip:{backgroundColor:'#1a1a24',titleColor:'#f0f0ff',bodyColor:'#9090b0',borderColor:'#2a2a3a',borderWidth:1}},
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#5a5a7a',font:{size:11}}},
+        y:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#5a5a7a',font:{size:11},callback:v=>'R$'+Math.round(v)}},
+      }
+    }
+  });
+}
+
+function renderFechamentoMensal(){
+  const jobs=get('jobs',[]);
+  const meses={};
+  jobs.forEach(j=>{
+    const d=new Date(j.data);
+    const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    if(!meses[k])meses[k]={label:d.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}),receita:0,lucro:0,ped:0};
+    meses[k].receita+=j.receita;meses[k].lucro+=j.lucro;meses[k].ped++;
+  });
+  const el=document.getElementById('fechamento-mensal');
+  const arr=Object.entries(meses).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,6);
+  if(!arr.length){el.innerHTML='<div style="text-align:center;padding:1.5rem;color:var(--text3);font-size:13px">Sem dados ainda</div>';return;}
+  let html='<table><thead><tr><th>Mês</th><th>Jobs</th><th>Receita</th><th>Lucro</th></tr></thead><tbody>';
+  arr.forEach(([,v])=>{
+    html+=`<tr><td style="text-transform:capitalize">${v.label}</td><td><span class="badge badge-purple">${v.ped}</span></td><td style="color:var(--accent2)">${fmt(v.receita)}</td><td style="color:var(--accent3)">${fmt(v.lucro)}</td></tr>`;
+  });
+  html+='</tbody></table>';
+  el.innerHTML=html;
+}
+
+function renderUltimosPedidos(jobs){
+  const el=document.getElementById('ultimos-pedidos');
+  if(!jobs.length){el.innerHTML='<div style="text-align:center;padding:1.5rem;color:var(--text3);font-size:13px">Sem jobs registrados</div>';return;}
+  let html='<table><thead><tr><th>Data</th><th>Job</th><th>Receita</th></tr></thead><tbody>';
+  jobs.slice(0,8).forEach(j=>{
+    html+=`<tr><td style="color:var(--text3)">${j.dataFmt}</td><td>${j.nome}</td><td style="color:var(--accent2)">${fmt(j.receita)}</td></tr>`;
+  });
+  html+='</tbody></table>';
+  el.innerHTML=html;
+}
+
+function addFilamento(){
+  const nome=document.getElementById('e-nome').value.trim();
+  if(!nome){alert('Informe o nome do filamento.');return;}
+  const est=get('estoque',[]);
+  est.push({id:Date.now(),nome,marca:document.getElementById('e-marca').value,cor:document.getElementById('e-cor').value,pesoTotal:+document.getElementById('e-ptot').value||1000,pesoAtual:+document.getElementById('e-patu').value||1000,preco:+document.getElementById('e-preco').value||80});
+  set('estoque',est);
+  document.getElementById('e-nome').value='';document.getElementById('e-marca').value='';document.getElementById('e-cor').value='';
+  renderEstoque();atualizarSelectFil();verificarAlertas();
+}
+
+function renderEstoque(){
+  const est=get('estoque',[]);
+  const el=document.getElementById('est-lista');
+  if(!est.length){el.innerHTML='<div style="text-align:center;padding:2rem;color:var(--text3);font-size:13px"><i class="ti ti-package" style="font-size:28px;display:block;margin-bottom:.5rem;opacity:.4"></i>Nenhum filamento cadastrado</div>';return;}
+  let html='<table><thead><tr><th>Filamento</th><th>Marca</th><th>Restante</th><th>Preço/kg</th><th>Status</th><th></th></tr></thead><tbody>';
+  est.forEach(f=>{
+    const pct=Math.round((f.pesoAtual/f.pesoTotal)*100);
+    const pKg=((f.preco/f.pesoTotal)*1000).toFixed(2).replace('.',',');
+    const badge=pct>50?'<span class="badge badge-green">Ok</span>':pct>20?'<span class="badge badge-amber">Baixo</span>':'<span class="badge badge-red">Crítico</span>';
+    html+=`<tr>
+      <td><strong>${f.nome}</strong>${f.cor?' <span style="color:var(--text3);font-size:12px">('+f.cor+')</span>':''}</td>
+      <td style="color:var(--text3)">${f.marca||'—'}</td>
+      <td><div style="font-size:13px;font-weight:500">${f.pesoAtual}g / ${f.pesoTotal}g</div><div class="progress"><div class="progress-fill" style="width:${pct}%;background:${pct>50?'var(--accent2)':pct>20?'var(--accent3)':'var(--accent4)'}"></div></div></td>
+      <td>R$ ${pKg}</td>
+      <td>${badge}</td>
+      <td><button class="btn-danger" onclick="remFil(${f.id})"><i class="ti ti-trash"></i></button></td>
+    </tr>`;
+  });
+  html+='</tbody></table>';
+  el.innerHTML=html;
+}
+
+function atualizarSelectFil(){
+  const est=get('estoque',[]);
+  const sel=document.getElementById('c-fil-sel');
+  const val=sel.value;
+  sel.innerHTML='<option value="">— escolher filamento —</option>';
+  est.forEach(f=>{sel.innerHTML+=`<option value="${f.id}">${f.nome}${f.cor?' ('+f.cor+')':''} — ${f.pesoAtual}g</option>`;});
+  sel.value=val;
+}
+
+function remFil(id){
+  if(!confirm('Remover este filamento?'))return;
+  set('estoque',get('estoque',[]).filter(f=>f.id!==id));
+  renderEstoque();atualizarSelectFil();
+}
+
+function verificarAlertas(){
+  const est=get('estoque',[]);
+  const crit=est.filter(f=>(f.pesoAtual/f.pesoTotal)<=0.2);
+  const el=document.getElementById('alerta-estoque');
+  if(crit.length){
+    document.getElementById('alerta-texto').textContent=crit.map(f=>f.nome+' — apenas '+f.pesoAtual+'g restante').join(' · ');
+    el.style.display='block';
+  }else{el.style.display='none';}
+}
+
+function carregarCfg(){
+  const cfg=get('config',{});
+  if(cfg.empresa){document.getElementById('cfg-emp').value=cfg.empresa;document.getElementById('brand-nome').textContent=cfg.empresa;document.getElementById('o-empresa').value=cfg.empresa;}
+  if(cfg.tel)document.getElementById('cfg-tel').value=cfg.tel;
+  if(cfg.cidade)document.getElementById('cfg-cid').value=cfg.cidade;
+  if(cfg.ig)document.getElementById('cfg-ig').value=cfg.ig;
+}
+
+function salvarCfg(){
+  const cfg={empresa:document.getElementById('cfg-emp').value,tel:document.getElementById('cfg-tel').value,cidade:document.getElementById('cfg-cid').value,ig:document.getElementById('cfg-ig').value};
+  set('config',cfg);
+  document.getElementById('brand-nome').textContent=cfg.empresa||'Painel 3D';
+  document.getElementById('o-empresa').value=cfg.empresa||'';
+}
+
+function trocarSenha(){
+  const sa=document.getElementById('cfg-sa').value,sn=document.getElementById('cfg-sn').value,sc=document.getElementById('cfg-sc').value;
+  const msg=document.getElementById('cfg-smsg');
+  if(sa!==get('senha','3dprint')){msg.textContent='Senha atual incorreta.';msg.style.color='var(--accent4)';msg.style.display='block';return;}
+  if(sn.length<4){msg.textContent='Mínimo 4 caracteres.';msg.style.color='var(--accent4)';msg.style.display='block';return;}
+  if(sn!==sc){msg.textContent='Senhas não coincidem.';msg.style.color='var(--accent4)';msg.style.display='block';return;}
+  set('senha',sn);msg.textContent='Senha alterada com sucesso!';msg.style.color='var(--accent2)';msg.style.display='block';
+  document.getElementById('cfg-sa').value='';document.getElementById('cfg-sn').value='';document.getElementById('cfg-sc').value='';
+}
+
+function limparTudo(){
+  if(!confirm('Apagar TODOS os dados? Isso não pode ser desfeito.'))return;
+  localStorage.removeItem(SK);location.reload();
+}
+
+calcular();
+</script>
+</body>
+</html>
